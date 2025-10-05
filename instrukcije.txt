@@ -1,0 +1,50 @@
+1. add in pom.xml
+<dependency>
+    <groupId>io.micrometer</groupId>
+    <artifactId>micrometer-registry-prometheus</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+
+2. in application.properties
+	management.endpoints.web.exposure.include=health,info,prometheus
+	management.metrics.export.prometheus.enabled=true
+
+3. in WebSecurityConfig
+	  .antMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
+
+
+-install grafana https://grafana.com/grafana/download?pg=oss-graf&plcmt=hero-btn-1&platform=windows and start service
+-start prometheus with prometheus.exe --config.file=prometheus.yml (prometheus.yml podesen)
+
+open grafana localhost:3000 (startuj service ako nije)
+
+GRAFANA QUERIES: (napraviti data source za prometheus, pa dashboard pa add visualization i izabrati Code (da se odma napise query a ne da se biraju polja) (ima opcija Builder / Code pored Run queries dugmeta)
+putanja: http://localhost:8080/actuator/prometheus
+
+1.
+create_post_duration_seconds_sum
+/
+create_post_duration_seconds_count
+
+
+
+2.
+avg(process_cpu_usage) * 100
+avg(system_cpu_usage) * 100
+
+
+3. app_active_users , u AuthController dodati :
+
+    private final AtomicInteger activeUsers = new AtomicInteger(0);
+    public AuthController(MeterRegistry meterRegistry) {
+        Gauge.builder("app_active_users", activeUsers, AtomicInteger::get)
+                .description("Number of active users")
+                .register(meterRegistry);
+    }
+    u Login metodu dodati sledecu liniju: activeUsers.incrementAndGet();
+    trebalo bi napraviti Logout metodu na bekendu (trenutno log out samo na frontu) i staviti: activeUsers.decrementAndGet();
+
+
